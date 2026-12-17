@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPCozyChill — Lofi Game & Âm Thanh Trắng</title>
+  <style>
+    :root {
+      --bg: #121016;
+      --surface: #1b1822;
+      --surface-2: #24202e;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3eee8;
+      --muted: #a69cac;
+      --accent: #e8a87c;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1f1a29 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    body.lights-off .dimmable { opacity: 0.18; transition: opacity 0.4s ease; }
+    body.lights-off .dimmable:hover { opacity: 0.9; }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+    .pomo-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.9rem;
+    }
+    .pomo-time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); min-width: 48px; text-align: center; }
+
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 10px; cursor: pointer; font-size: 0.88rem;
+      transition: all 0.2s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #1a1412; border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { filter: brightness(1.08); color: #1a1412; }
+    .btn-sm { padding: 4px 10px; font-size: 0.8rem; border-radius: 999px; }
+
+    main {
+      max-width: 1180px; margin: 0 auto; padding: 8px 20px 48px;
+      display: grid; grid-template-columns: 1fr 320px; gap: 22px;
+    }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+
+    .stage-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .game-wrapper { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0c0a10; overflow: hidden; }
+    #gameFrame { width: 100%; height: 100%; border: none; display: none; }
+    #lofiCanvas { width: 100%; height: 100%; display: block; }
+
+    .start-overlay {
+      position: absolute; inset: 0; background: rgba(14, 11, 20, 0.72);
+      backdrop-filter: blur(6px); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 14px; z-index: 5;
+    }
+    .start-overlay h1 { font-size: 1.7rem; }
+    .start-overlay p { color: var(--muted); max-width: 420px; font-size: 0.95rem; }
+
+    .stage-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; background: var(--surface-2); border-top: 1px solid var(--border);
+    }
+    .stage-controls .group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; display: flex; flex-direction: column; gap: 16px; height: fit-content;
+    }
+    .panel h2 { font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sound-item { display: flex; flex-direction: column; gap: 6px; }
+    .sound-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .downloads-section { grid-column: 1 / -1; margin-top: 8px; }
+    .downloads-section h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .dl-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .dl-card h3 { font-size: 1rem; }
+    .dl-card p { font-size: 0.86rem; color: var(--muted); }
+
+    footer { text-align: center; padding: 24px; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+  <header class="dimmable">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>SPCozyChill</span>
+    </div>
+    <div class="pomo-bar">
+      <span id="pomoLabel">Tập trung</span>
+      <span class="pomo-time" id="pomoTime">25:00</span>
+      <button class="btn btn-sm" id="pomoToggle">Chạy</button>
+      <button class="btn btn-sm" id="pomoReset">Đặt lại</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="game-wrapper" id="gameContainer">
+        <canvas id="lofiCanvas"></canvas>
+        <iframe id="gameFrame" allowfullscreen></iframe>
+        <div class="start-overlay" id="startOverlay">
+          <h1>Không gian SPCozyChill</h1>
+          <p>Nhấn bắt đầu để mở game trực tiếp và kích hoạt bộ trộn âm thanh trắng thư giãn.</p>
+          <button class="btn btn-primary" id="startBtn">▶ Bắt đầu trải nghiệm</button>
+        </div>
+      </div>
+
+      <div class="stage-controls dimmable">
+        <span style="font-size: 0.88rem; color: var(--muted);" id="gameStatus">Chế độ: Cảnh mưa đêm Lofi</span>
+        <div class="group">
+          <button class="btn" id="lightsBtn">🌙 Tắt đèn</button>
+          <button class="btn" id="reloadBtn">↻ Tải lại game</button>
+          <button class="btn" id="fullscreenBtn">⛶ Toàn màn hình</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel dimmable">
+      <h2>
+        <span>🎧 Âm thanh trắng</span>
+        <button class="btn btn-sm" id="muteAllBtn">Tắt hết</button>
+      </h2>
+
+      <div class="presets">
+        <button class="btn btn-sm" data-preset="rain">🌧 Đêm mưa</button>
+        <button class="btn btn-sm" data-preset="fire">🔥 Lửa trại</button>
+        <button class="btn btn-sm" data-preset="focus">🧠 Tập trung</button>
+      </div>
+
+      <div class="sound-item">
+        <div class="sound-header"><span>🌧 Mưa rơi</span><span id="val-rain">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-sound="rain" />
+      </div>
+      <div class="sound-item">
+        <div class="sound-header"><span>🌊 Âm thanh nâu (Trầm ấm)</span><span id="val-brown">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-sound="brown" />
+      </div>
+      <div class="sound-item">
+        <div class="sound-header"><span>🔥 Lửa trại tí tách</span><span id="val-fire">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-sound="fire" />
+      </div>
+      <div class="sound-item">
+        <div class="sound-header"><span>🍃 Gió đêm</span><span id="val-wind">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-sound="wind" />
+      </div>
+      <div class="sound-item">
+        <div class="sound-header"><span>📻 Âm thanh trắng (Tập trung)</span><span id="val-white">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-sound="white" />
+      </div>
+    </aside>
+
+    <section class="downloads-section dimmable">
+      <h2>📥 Tải game chơi Offline</h2>
+      <div class="download-grid">
+        <div class="dl-card">
+          <div>
+            <h3>💻 Bản Windows (.zip)</h3>
+            <p>Giải nén và mở file .exe để chơi mượt mà không cần mạng.</p>
+          </div>
+          <a class="btn btn-primary" id="dl-windows" href="#" target="_blank" rel="noopener">Tải cho Windows</a>
+        </div>
+        <div class="dl-card">
+          <div>
+            <h3>🌐 Bản Web Offline (.zip)</h3>
+            <p>Chạy trực tiếp trên mọi trình duyệt (Windows, Mac, Linux).</p>
+          </div>
+          <a class="btn" id="dl-web" href="#" target="_blank" rel="noopener">Tải bản Web Offline</a>
+        </div>
+        <div class="dl-card">
+          <div>
+            <h3>📱 Bản Android (.apk)</h3>
+            <p>Cài đặt trực tiếp trên điện thoại Android để chill mọi lúc.</p>
+          </div>
+          <a class="btn" id="dl-android" href="#" target="_blank" rel="noopener">Tải cho Android</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dimmable">© 2026 SPCozyChill — Không gian game lofi & âm thanh trắng thư giãn.</footer>
+
+  <script>
+    // =========================================================
+    // 1. CẤU HÌNH CỦA BẠN (CHỈ CẦN SỬA ĐOẠN NÀY)
+    // =========================================================
+    const SPCOZY_CONFIG = {
+      gameUrl: "", // VD: "./game/index.html"
+      downloads: {
+        windows: "#",
+        webOffline: "#",
+        android: "#"
+      }
+    };
+
+    // 2. Link tải & Khung game
+    function setupDownloadLink(id, url) {
+      const el = document.getElementById(id);
+      if (!url || url === "#") {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          alert("Link tải đang được cập nhật! Hãy dán link GitHub Releases vào mục downloads.");
+        });
+      } else {
+        el.href = url;
+      }
+    }
+    setupDownloadLink("dl-windows", SPCOZY_CONFIG.downloads.windows);
+    setupDownloadLink("dl-web", SPCOZY_CONFIG.downloads.webOffline);
+    setupDownloadLink("dl-android", SPCOZY_CONFIG.downloads.android);
+
+    const startOverlay = document.getElementById("startOverlay");
+    const gameFrame = document.getElementById("gameFrame");
+    const lofiCanvas = document.getElementById("lofiCanvas");
+    const gameStatus = document.getElementById("gameStatus");
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      startOverlay.style.display = "none";
+      initAudio();
+      applyPreset("rain");
+      if (SPCOZY_CONFIG.gameUrl) {
+        lofiCanvas.style.display = "none";
+        gameFrame.style.display = "block";
+        gameFrame.src = SPCOZY_CONFIG.gameUrl;
+        gameStatus.textContent = "Đang chạy game SPCozyChill";
+      }
+    });
+
+    document.getElementById("reloadBtn").addEventListener("click", () => {
+      if (SPCOZY_CONFIG.gameUrl) gameFrame.src = SPCOZY_CONFIG.gameUrl;
+    });
+
+    document.getElementById("fullscreenBtn").addEventListener("click", () => {
+      const c = document.getElementById("gameContainer");
+      if (!document.fullscreenElement) c.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    document.getElementById("lightsBtn").addEventListener("click", () => {
+      document.body.classList.toggle("lights-off");
+    });
+
+    // 3. Bộ trộn âm thanh trắng (Web Audio API)
+    let audioCtx = null;
+    const gainNodes = {};
+
+    function createNoiseBuffer(type) {
+      const size = audioCtx.sampleRate * 3;
+      const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+      const out = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < size; i++) {
+        const w = Math.random() * 2 - 1;
+        if (type === "white") out[i] = w * 0.15;
+        else if (type === "brown") { out[i] = (last + 0.02 * w) / 1.02; last = out[i]; out[i] *= 0.8; }
+        else { out[i] = (last + 0.06 * w) / 1.06; last = out[i]; out[i] *= 0.6; }
+      }
+      return buf;
+    }
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const cfg = {
+        rain:  { type: "pink",  filter: "bandpass", freq: 900,  q: 0.7 },
+        brown: { type: "brown", filter: "lowpass",  freq: 260,  q: 0.5 },
+        fire:  { type: "pink",  filter: "lowpass",  freq: 420,  q: 1.2 },
+        wind:  { type: "pink",  filter: "bandpass", freq: 320,  q: 2.0 },
+        white: { type: "white", filter: "lowpass",  freq: 4000, q: 0.5 }
+      };
+      for (const [k, c] of Object.entries(cfg)) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = createNoiseBuffer(c.type);
+        src.loop = true;
+        const flt = audioCtx.createBiquadFilter();
+        flt.type = c.filter; flt.frequency.value = c.freq; flt.Q.value = c.q;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0;
+        src.connect(flt); flt.connect(gain); gain.connect(audioCtx.destination);
+        src.start();
+        gainNodes[k] = gain;
+      }
+    }
+
+    function setSoundVolume(name, val) {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const input = document.querySelector(`input[data-sound="${name}"]`);
+      if (input) input.value = val;
+      document.getElementById(`val-${name}`).textContent = `${val}%`;
+      if (gainNodes[name]) gainNodes[name].gain.setTargetAtTime((val / 100) * 0.4, audioCtx.currentTime, 0.1);
+    }
+
+    document.querySelectorAll('input[data-sound]').forEach(s => {
+      s.addEventListener("input", (e) => setSoundVolume(e.target.dataset.sound, e.target.value));
+    });
+
+    function applyPreset(name) {
+      const presets = {
+        rain:  { rain: 55, brown: 30, fire: 0,  wind: 15, white: 0  },
+        fire:  { rain: 15, brown: 25, fire: 65, wind: 10, white: 0  },
+        focus: { rain: 20, brown: 45, fire: 0,  wind: 0,  white: 25 }
+      };
+      const p = presets[name];
+      if (p) Object.entries(p).forEach(([k, v]) => setSoundVolume(k, v));
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById("muteAllBtn").addEventListener("click", () => {
+      ["rain", "brown", "fire", "wind", "white"].forEach(k => setSoundVolume(k, 0));
+    });
+
+    // 4. Đồng hồ Pomodoro
+    let pomoSec = 25 * 60, pomoRun = false, pomoTimer = null, isBreak = false;
+    const pomoTime = document.getElementById("pomoTime");
+    const pomoToggle = document.getElementById("pomoToggle");
+    const pomoLabel = document.getElementById("pomoLabel");
+
+    function renderPomo() {
+      pomoTime.textContent = `${String(Math.floor(pomoSec / 60)).padStart(2, "0")}:${String(pomoSec % 60).padStart(2, "0")}`;
+    }
+    pomoToggle.addEventListener("click", () => {
+      if (pomoRun) { clearInterval(pomoTimer); pomoRun = false; pomoToggle.textContent = "Chạy"; }
+      else {
+        pomoRun = true; pomoToggle.textContent = "Tạm dừng";
+        pomoTimer = setInterval(() => {
+          pomoSec--;
+          if (pomoSec < 0) {
+            isBreak = !isBreak;
+            pomoSec = (isBreak ? 5 : 25) * 60;
+            pomoLabel.textContent = isBreak ? "Nghỉ ngơi" : "Tập trung";
+          }
+          renderPomo();
+        }, 1000);
+      }
+    });
+    document.getElementById("pomoReset").addEventListener("click", () => {
+      clearInterval(pomoTimer); pomoRun = false; isBreak = false; pomoSec = 25 * 60;
+      pomoLabel.textContent = "Tập trung"; pomoToggle.textContent = "Chạy"; renderPomo();
+    });
+
+    // 5. Hiệu ứng mưa đêm Lofi (tối ưu resize)
+    const ctx = lofiCanvas.getContext("2d");
+    function resizeCanvas() {
+      lofiCanvas.width = lofiCanvas.clientWidth || 800;
+      lofiCanvas.height = lofiCanvas.clientHeight || 450;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const drops = Array.from({ length: 85 }, () => ({
+      x: Math.random() * 1200, y: Math.random() * 675,
+      len: 10 + Math.random() * 18, speed: 4 + Math.random() * 6
+    }));
+
+    function drawLofiScene() {
+      const w = lofiCanvas.width, h = lofiCanvas.height;
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#141124"); grad.addColorStop(1, "#2a1f36");
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+      ctx.beginPath(); ctx.arc(w * 0.82, h * 0.22, 34, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 232, 194, 0.85)"; ctx.fill();
+
+      ctx.strokeStyle = "rgba(210, 225, 255, 0.28)"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const d of drops) {
+        ctx.moveTo(d.x % w, d.y % h);
+        ctx.lineTo((d.x % w) - 3, (d.y % h) + d.len);
+        d.y += d.speed; d.x -= 0.8;
+        if (d.y > h) d.y = -20;
+        if (d.x < 0) d.x = w;
+      }
+      ctx.stroke();
+      requestAnimationFrame(drawLofiScene);
+    }
+    drawLofiScene();
+  </script>
+</body>
+</html>
